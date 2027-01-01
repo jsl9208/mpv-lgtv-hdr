@@ -34,6 +34,9 @@ Remove-IfExists (Join-Path $TargetMpvDir "scripts\lgtv_hdr_auto.lua")
 Remove-IfExists (Join-Path $TargetMpvDir "script-opts\lgtv_hdr_auto.conf")
 Remove-IfExists (Join-Path $TargetMpvDir "tools\win_hdr_ctl.exe")
 Remove-IfExists (Join-Path $TargetMpvDir "tools\win_hdr_ctl.cs")
+Remove-IfExists (Join-Path $TargetMpvDir "tools\lgtv_vrr_info.exe")
+Remove-IfExists (Join-Path $TargetMpvDir "tools\lgtv_vrr_info.cs")
+Remove-IfExists (Join-Path ([Environment]::GetFolderPath('Programs')) "LGTV VRR Info.lnk")
 
 if ($RemoveMpvConf) {
     Remove-IfExists (Join-Path $TargetMpvDir "mpv.conf")

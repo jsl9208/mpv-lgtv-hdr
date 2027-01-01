@@ -22,7 +22,9 @@
 param(
     [string]$TargetMpvDir = (Join-Path $env:APPDATA "mpv"),
     [string[]]$ExtraMpvDirs = @(),
+    [string]$VrrHotkey = "Ctrl+Alt+V",
     [switch]$SkipMpvConf,
+    [switch]$SkipVrrHotkey,
     [switch]$OverwriteScriptOpts
 )
 
@@ -83,6 +85,17 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "[OK]   Built: $dstExe" -ForegroundColor Green
 
+$vrrSrcCs = Join-Path $RepoRoot "tools\lgtv_vrr_info.cs"
+$vrrDstCs = Join-Path $toolsDir "lgtv_vrr_info.cs"
+$vrrDstExe = Join-Path $toolsDir "lgtv_vrr_info.exe"
+Copy-Item -Path $vrrSrcCs -Destination $vrrDstCs -Force
+Write-Host "[BUILD] Compiling lgtv_vrr_info.exe (silent winexe) ..." -ForegroundColor Cyan
+& $csc /nologo /optimize+ /platform:x64 /target:winexe /out:$vrrDstExe $vrrSrcCs
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to compile lgtv_vrr_info.cs (exit code $LASTEXITCODE)"
+}
+Write-Host "[OK]   Built: $vrrDstExe" -ForegroundColor Green
+
 # 2. Deploy to primary %APPDATA%\mpv directory (Harbor standalone mpvWindow & standard mpv)
 if (-not $SkipMpvConf) {
     Copy-WithBackup -Source (Join-Path $RepoRoot "mpv\mpv.conf") -Destination (Join-Path $TargetMpvDir "mpv.conf")
@@ -105,7 +118,29 @@ foreach ($dir in $ExtraMpvDirs) {
     Copy-WithBackup -Source (Join-Path $RepoRoot "mpv\script-opts\lgtv_hdr_auto.conf") -Destination (Join-Path $dir "script-opts\lgtv_hdr_auto.conf") -PreserveExisting:(-not $OverwriteScriptOpts)
 }
 
-# 4. Read-only self-check
+# 4. Install global hotkey shortcut in Start Menu Programs for LGTV VRR Info panel
+if (-not $SkipVrrHotkey) {
+    $programsDir = [Environment]::GetFolderPath('Programs')
+    $lnkPath = Join-Path $programsDir "LGTV VRR Info.lnk"
+    $ws = New-Object -ComObject WScript.Shell
+    $sc = $ws.CreateShortcut($lnkPath)
+    $sc.TargetPath = $vrrDstExe
+    $sc.WorkingDirectory = $toolsDir
+    $sc.Description = "Show LG TV hidden VRR / FPS / HDR info panel via LGTV Companion"
+    if (-not [string]::IsNullOrWhiteSpace($VrrHotkey)) {
+        $sc.Hotkey = $VrrHotkey
+    }
+    $iconPath = "C:\Program Files\LGTV Companion\mainicon.ico"
+    if (Test-Path $iconPath) {
+        $sc.IconLocation = $iconPath
+    }
+    $sc.Save()
+    Write-Host "[LINK] Global VRR Info shortcut: $lnkPath (Hotkey: $VrrHotkey)" -ForegroundColor Green
+} else {
+    Write-Host "[SKIP] Skipped global VRR Info shortcut (-SkipVrrHotkey specified)" -ForegroundColor Yellow
+}
+
+# 5. Read-only self-check
 Write-Host "`n=== Self-Check ===" -ForegroundColor Cyan
 Write-Host "Displays detected by win_hdr_ctl.exe:"
 & $dstExe list
