@@ -39,10 +39,41 @@ internal static class LgTvVrrInfo
         if (!File.Exists(lgtvCli))
             return;
 
-        string cliArgs = "-freesyncinfo " + QuoteArg(device);
-        if (args.Length > 0 && string.Equals(args[0], "close", StringComparison.OrdinalIgnoreCase))
+        string safeDev = SanitizeFilePart(device);
+        string stateFile = Path.Combine(Path.GetTempPath(), "lgtv_vrr_info_" + safeDev + ".open");
+
+        bool wantClose;
+        string mode = args.Length > 0 ? args[0].Trim().ToLowerInvariant() : "toggle";
+        if (mode == "open" || mode == "on")
         {
-            cliArgs = "-close_app com.webos.app.tvhotkey " + QuoteArg(device);
+            wantClose = false;
+        }
+        else if (mode == "close" || mode == "off")
+        {
+            wantClose = true;
+        }
+        else
+        {
+            wantClose = IsStateValidSinceBoot(stateFile);
+        }
+
+        string cliArgs = wantClose
+            ? "-close_app com.webos.app.tvhotkey " + QuoteArg(device)
+            : "-freesyncinfo " + QuoteArg(device);
+
+        try
+        {
+            if (wantClose)
+            {
+                if (File.Exists(stateFile)) File.Delete(stateFile);
+            }
+            else
+            {
+                File.WriteAllText(stateFile, DateTime.UtcNow.ToString("O"));
+            }
+        }
+        catch
+        {
         }
 
         try
@@ -60,6 +91,30 @@ internal static class LgTvVrrInfo
         catch
         {
         }
+    }
+
+    private static bool IsStateValidSinceBoot(string stateFile)
+    {
+        try
+        {
+            if (!File.Exists(stateFile)) return false;
+            double uptimeSec = (double)Stopwatch.GetTimestamp() / Stopwatch.Frequency;
+            DateTime bootUtc = DateTime.UtcNow.AddSeconds(-uptimeSec);
+            DateTime fileUtc = File.GetLastWriteTimeUtc(stateFile);
+            return fileUtc >= bootUtc;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static string SanitizeFilePart(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return "default";
+        foreach (char c in Path.GetInvalidFileNameChars())
+            s = s.Replace(c, '_');
+        return s.Replace(' ', '_');
     }
 
     private static string QuoteArg(string s)

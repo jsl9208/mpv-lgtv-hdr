@@ -8,7 +8,7 @@
 2. **基于真实解码流判断 HDR，不再依赖服务端元数据**：直接读取 mpv 解码后的 `video-params/gamma`（`pq` / `hlg`）和 `video-params/colormatrix`（`dolbyvision`），解决 Emby / `.strm` 缺元数据或连播下一集时漏开 HDR 的问题。
 3. **原生适配 Windows 11 24H2+ 的 ACM / WCG（自动颜色管理）**：内置轻量 C# 工具 `win_hdr_ctl.cs`（调用 `DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2` / `SET_HDR_STATE`），只开关目标显示器的独立 HDR 状态，不破坏 WCG/ACM，也不会把开启 ACM 的 SDR 桌面误判为 HDR。
 4. **修复 Harbor 独立 mpv 窗口不自动全屏**：通过 `%APPDATA%\mpv\mpv.conf` 接管独立窗口配置，启动即自动全屏，并完整保留 `gpu-next` + `d3d11` + HDR 色彩空间透传。
-5. **全局快捷键一键呼出 LG 隐藏 VRR / 帧率 / 色深信息浮窗**：内置无黑框启动器 `lgtv_vrr_info.cs`，自动在开始菜单注册全局快捷键（默认 **`Ctrl + Alt + V`**），桌面、游戏、看片任何界面随时呼出，不依赖 VBScript。
+5. **全局快捷键一键开关 LG 隐藏 VRR / 帧率 / 色深信息浮窗**：内置无黑框开关程序 `lgtv_vrr_info.cs`，自动在开始菜单注册全局快捷键（默认 **`Ctrl + Alt + V`**），按一次打开、再按一次关闭，桌面/游戏/看片任何界面随时切换，不依赖 VBScript。
 6. **重装系统秒恢复**：仓库仅保存纯文本源码与配置，安装脚本现场用 Windows 自带 `.NET csc.exe` 编译工具，零第三方依赖。
 
 ---
@@ -58,7 +58,7 @@ cd mpv-lgtv-hdr
 
 `install.ps1` 会自动完成：
 * 用系统自带的 `csc.exe` 将 `tools\win_hdr_ctl.cs` 编译到 `%APPDATA%\mpv\tools\win_hdr_ctl.exe`（执行耗时仅 ~30ms，不弹黑框）；
-* 将 `tools\lgtv_vrr_info.cs` 编译为无黑框程序 `%APPDATA%\mpv\tools\lgtv_vrr_info.exe`，并在开始菜单创建快捷方式（绑定全局快捷键 **`Ctrl + Alt + V`**，可在桌面/游戏/看片任意界面随时呼出 LG VRR/帧率/色深浮窗；自动读取 `lgtv_hdr_auto.conf` 中的 `lgtv_cli` 和 `tv_device`）；
+* 将 `tools\lgtv_vrr_info.cs` 编译为无黑框开关程序 `%APPDATA%\mpv\tools\lgtv_vrr_info.exe`，并在开始菜单创建快捷方式（绑定全局快捷键 **`Ctrl + Alt + V`**，按一次打开、再按一次关闭 LG VRR/帧率/色深浮窗；自动读取 `lgtv_hdr_auto.conf` 中的 `lgtv_cli` 和 `tv_device`）；
 * 部署 `mpv.conf`、`scripts\lgtv_hdr_auto.lua`、`script-opts\lgtv_hdr_auto.conf` 到 `%APPDATA%\mpv\`（已有旧文件会自动备份为 `.bak-时间戳`；已有 `lgtv_hdr_auto.conf` 默认保留不覆盖）；
 * 自动输出一次只读自检（检测到的显示器 HDR 状态 + `LGTVcli.exe` 路径检查）。
 
